@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alarm</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', sans-serif;
+      background: #0f0f0f;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    #clock {
+      font-size: 72px;
+      font-weight: 200;
+      letter-spacing: 4px;
+      margin-bottom: 60px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .add-alarm {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    input[type="time"] {
+      flex: 1;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 18px;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    input[type="time"]:focus {
+      border-color: #555;
+    }
+
+    button.add-btn {
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 12px 20px;
+      font-size: 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+
+    button.add-btn:hover {
+      opacity: 0.8;
+    }
+
+    #alarm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .alarm-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1a1a1a;
+      border-radius: 10px;
+      padding: 16px 20px;
+      border: 1px solid #2a2a2a;
+      transition: border-color 0.2s;
+    }
+
+    .alarm-item.active {
+      border-color: #555;
+    }
+
+    .alarm-item.ringing {
+      border-color: #fff;
+      animation: pulse 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { background: #1a1a1a; }
+      to   { background: #2a2a2a; }
+    }
+
+    .alarm-time {
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: 2px;
+    }
+
+    .alarm-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .toggle {
+      width: 44px;
+      height: 24px;
+      background: #333;
+      border-radius: 12px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .toggle.on {
+      background: #fff;
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: #0f0f0f;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: left 0.2s;
+    }
+
+    .toggle.on::after {
+      left: 23px;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #555;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+
+    .delete-btn:hover {
+      color: #aaa;
+    }
+
+    #stop-banner {
+      display: none;
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #000;
+      padding: 16px 36px;
+      border-radius: 40px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+      animation: rise 0.3s ease-out;
+    }
+
+    @keyframes rise {
+      from { bottom: 0; opacity: 0; }
+      to   { bottom: 30px; opacity: 1; }
+    }
+
+    .empty {
+      text-align: center;
+      color: #444;
+      padding: 30px 0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="clock">00:00:00</div>
+
+  <div class="panel">
+    <div class="add-alarm">
+      <input type="time" id="time-input">
+      <button class="add-btn" onclick="addAlarm()">+</button>
+    </div>
+    <div id="alarm-list"></div>
+  </div>
+
+  <div id="stop-banner" onclick="stopAlarm()">アラームを止める</div>
+
+  <audio id="beep" loop>
+    <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFjYqFgHdraVtQRTs4MC0qJiQiICAfHh4eHh8gISQmKS0wND9KVWBrdomFjZKXm5+ipKelpaSkop+dmpaTkI2KhoJ+enZxbWlkX1tXU09MSUhHRkVFRkdISUtNT1FUV1tdX2BhYmJiYmFgX15cWlhWVFJQTk1MS0pKSkpLS01OUFJVWFteYWVoamxtbm9vcHBwb25sa2hnZWRiYF9eXVxbW1tbW1tcXV5gYWNlZ2lrbW9xc3V2d3h5eXl5eHd2dHNxb21raGZjYF1aV1ROSEdFQ0FCQUFBQkNERUZISU1PUlVZXWFlaG1xdXh7foGChYaIiImJiYiIh4eFhIKAf359e3p4d3V0c3Jxb29ub25ub3Bxc3V3eXt+gYOGiImLjI2OjY2Mi4qIhoSDgX9+fHp4dnRycG5sa2lpZ2ZlZGNiYWBgYGBhYWJjZGVmZ2hpamtsbW5vb3BxcXJyc3N0dHR0dHRzdHN0dHV1dnd4eXp7fH1+f4CBgoOEhYaHiImJioqKiomJiIiHhoWEg4KAgH9+fXx7enl4d3Z1dHNycXBvbm1sa2ppaGdmZWRjYmFgYGBgYGBhYWJjZGVmZ2hpamtsbW5vb3BxcXJyc3N0dHR0dHRzdHN0" type="audio/wav">
+  </audio>
+
+  <script>
+    let alarms = JSON.parse(localStorage.getItem('alarms') || '[]');
+    let ringingId = null;
+    let audioCtx = null;
+    let gainNode = null;
+    let oscillators = [];
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = 0.3;
+        gainNode.connect(audioCtx.destination);
+      }
+      return audioCtx;
+    }
+
+    function startBeep() {
+      stopBeep();
+      const ctx = getAudioCtx();
+      function scheduleBeepPattern() {
+        const now = ctx.currentTime;
+        [0, 0.25, 0.5].forEach(offset => {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          osc.connect(gainNode);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.15);
+          oscillators.push(osc);
+        });
+      }
+      scheduleBeepPattern();
+      window._beepInterval = setInterval(scheduleBeepPattern, 1200);
+    }
+
+    function stopBeep() {
+      clearInterval(window._beepInterval);
+      oscillators.forEach(o => { try { o.stop(); } catch(e){} });
+      oscillators = [];
+    }
+
+    function tick() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const s = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+
+      const hm = `${h}:${m}`;
+      if (s === '00' && ringingId === null) {
+        alarms.forEach(a => {
+          if (a.enabled && a.time === hm) {
+            triggerAlarm(a.id);
+          }
+        });
+      }
+    }
+
+    function triggerAlarm(id) {
+      ringingId = id;
+      startBeep();
+      document.getElementById('stop-banner').style.display = 'block';
+      renderAlarms();
+    }
+
+    function stopAlarm() {
+      stopBeep();
+      ringingId = null;
+      document.getElementById('stop-banner').style.display = 'none';
+      renderAlarms();
+    }
+
+    function addAlarm() {
+      const input = document.getElementById('time-input');
+      if (!input.value) return;
+      const alarm = { id: Date.now(), time: input.value, enabled: true };
+      alarms.push(alarm);
+      alarms.sort((a, b) => a.time.localeCompare(b.time));
+      save();
+      renderAlarms();
+      input.value = '';
+    }
+
+    function toggleAlarm(id) {
+      const a = alarms.find(x => x.id === id);
+      if (a) { a.enabled = !a.enabled; save(); renderAlarms(); }
+    }
+
+    function deleteAlarm(id) {
+      if (ringingId === id) stopAlarm();
+      alarms = alarms.filter(x => x.id !== id);
+      save();
+      renderAlarms();
+    }
+
+    function save() {
+      localStorage.setItem('alarms', JSON.stringify(alarms));
+    }
+
+    function renderAlarms() {
+      const list = document.getElementById('alarm-list');
+      if (alarms.length === 0) {
+        list.innerHTML = '<div class="empty">アラームなし</div>';
+        return;
+      }
+      list.innerHTML = alarms.map(a => `
+        <div class="alarm-item ${a.enabled ? 'active' : ''} ${ringingId === a.id ? 'ringing' : ''}">
+          <span class="alarm-time">${a.time}</span>
+          <div class="alarm-controls">
+            <div class="toggle ${a.enabled ? 'on' : ''}" onclick="toggleAlarm(${a.id})"></div>
+            <button class="delete-btn" onclick="deleteAlarm(${a.id})">×</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Enterキーで追加
+    document.getElementById('time-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addAlarm();
+    });
+
+    renderAlarms();
+    setInterval(tick, 1000);
+    tick();
+  </script>
+</body>
+</html>
